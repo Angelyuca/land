@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Slotonauts Landing 1</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet">
+    <link href="dist/css/style.css" rel="stylesheet" type="text/css">
+</head>
+
+<body>
+    <section class="jackpot-city">
+        <div class="header">
+            <img class="header-logo" src="./dist/img/logo.png">
+            <p class="header-title">
+                TRY THE SLOT MACHINE AND WIN UP TO <br> <span>3000€ + 300 FREE SPINS ON SIGN UP</span>
+            </p>
+        </div>
+        <div class="animated-scene">
+            <div class="animated-scene__step animated-scene__step_1">
+                <video id="step1" class="video" muted playsinline preload="auto">
+                    <source src="dist/video/slot1.webm" type="video/webm">
+                </video>
+            </div>
+
+            <div class="animated-scene__step animated-scene__step_2">
+                <video id="step2" class="video" muted playsinline preload="auto">
+                    <source src="dist/video/slot2.webm" type="video/webm">
+                </video>
+            </div>
+
+            <div class="animated-scene__step animated-scene__step_3">
+                <video id="step3" class="video" muted playsinline preload="auto">
+                    <source src="dist/video/slot3.webm" type="video/webm">
+                </video>
+            </div>
+
+            <div id="stepButton1" class="animated-scene__button animated-scene__button_1"></div>
+            <div id="stepButton2" class="animated-scene__button animated-scene__button_2"></div>
+            <a href="#" target="_blank" id="stepButton3" class="animated-scene__button animated-scene__button_3"></a>
+        </div>
+    </section>
+
+    <!-- notify -->
+    <div class="notification" id="notification">
+        <button class="notification__close" id="closeNotification">&times;</button>
+        <img class="notification__img" src="dist/img/notify.png"></img>
+        <div class="notification__text">
+            Woot! Notification! Josh just won 1500€!
+        </div>
+    </div>
+
+    <!--start modal -->
+    <section class="modal modal-start">
+        <div class="overlay">
+            <img class="modal__logo" src="./dist/img/logo.png">
+            <p class="modal__text">YOU HAVE 4 FREE SPINS!</p>
+            <button href="#" class="modal__button">GO!</button>
+        </div>
+    </section>
+
+    <!--final modal -->
+    <section class="modal modal-final">
+        <div class="overlay">
+            <img class="modal__logo" src="./dist/img/logo.png">
+            <p class="modal__text">Jackpot 3000€ + 300 spins</p>
+            <a href="#" class="modal__button" id="winBtn">CLAIM THE CREDITS TO YOUR ACCOUNT</a>
+        </div>
+    </section>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const videos = [
+                document.getElementById('step1'),
+                document.getElementById('step2'),
+                document.getElementById('step3')
+            ];
+
+            const buttons = [
+                document.getElementById('stepButton1'),
+                document.getElementById('stepButton2'),
+                document.getElementById('stepButton3')
+            ];
+
+            const startModal = document.querySelector('.modal-start');
+            const finalModal = document.querySelector('.modal-final');
+            const startButton = startModal.querySelector('.modal__button');
+            const winButton = finalModal.querySelector('#winBtn');
+
+            const videoDurations = [8, 6, 8];
+
+            let currentStep = 0;
+            let isPlaying = false;
+
+            // Initial state
+            videos.forEach((video, index) => {
+                video.pause();
+                video.currentTime = 0;
+                video.loop = false;
+
+                video.parentElement.style.display =
+                    index === 0 ? 'block' : 'none';
+            });
+
+            // Show start modal initially
+            startModal.classList.add('show');
+            finalModal.classList.remove('show');
+
+            // Show only the current button
+            function updateButtons() {
+                buttons.forEach((button, index) => {
+                    button.style.display =
+                        index === currentStep && !isPlaying ? 'block' : 'none';
+                });
+            }
+
+            // Close start modal
+            startButton.addEventListener('click', event => {
+                event.preventDefault();
+                startModal.classList.remove('show');
+                updateButtons();
+            });
+
+            // Play current video
+            function playVideo(index) {
+                const video = videos[index];
+
+                isPlaying = true;
+                updateButtons();
+
+                video.play().catch(error => {
+                    console.error('Video playback failed:', error);
+                    isPlaying = false;
+                    updateButtons();
+                });
+            }
+
+            // Button click
+            buttons.forEach((button, index) => {
+                button.addEventListener('click', event => {
+                    event.preventDefault();
+
+                    if (index !== currentStep || isPlaying) return;
+
+                    // Hide previous video
+                    if (index > 0) {
+                        videos[index - 1].parentElement.style.display = 'none';
+                    }
+
+                    // Show current video
+                    videos[index].parentElement.style.display = 'block';
+
+                    playVideo(index);
+                });
+            });
+
+            // Video playback limit
+            videos.forEach((video, index) => {
+                let finished = false;
+
+                video.addEventListener('timeupdate', () => {
+                    if (!finished && video.currentTime >= videoDurations[index]) {
+                        finished = true;
+                        video.pause();
+                        video.currentTime = videoDurations[index];
+
+                        finishVideo(index);
+                    }
+                });
+
+                video.addEventListener('ended', () => {
+                    if (!finished) {
+                        finished = true;
+                        finishVideo(index);
+                    }
+                });
+            });
+
+            // Move to the next step
+            function finishVideo(index) {
+                if (index !== currentStep) return;
+
+                isPlaying = false;
+
+                if (index < videos.length - 1) {
+                    currentStep++;
+
+                    videos[currentStep].parentElement.style.display = 'none';
+
+                    updateButtons();
+                } else {
+                    finalModal.classList.add('show');
+                }
+            }
+            // Initial state
+            updateButtons();
+
+            // Notification
+            const notification = document.getElementById('notification');
+            const closeButton = document.getElementById('closeNotification');
+
+            if (notification && closeButton) {
+                setTimeout(() => {
+                    notification.classList.add('show');
+                }, 8000);
+
+                closeButton.addEventListener('click', () => {
+                    notification.classList.remove('show');
+                });
+            }
+
+            winButton.addEventListener('click', event => {
+                let link = "https://afftrafi.co/7jZssN?";
+                let sPageURL = window.location.search.substring(1);
+                let mainLink = link + "&" + sPageURL;
+                window.location.href = mainLink;
+            });
+        });
+    </script>
+</body>
+
+</html>
